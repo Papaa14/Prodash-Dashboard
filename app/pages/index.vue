@@ -2,7 +2,17 @@
 import logo from '~/assets/prodash.png'
 
 definePageMeta({
-  layout: false
+  layout: false,
+  middleware: [
+    function () {
+      if (process.client) {
+        const token = localStorage.getItem('prodash_auth_token')
+        if (token) {
+          return navigateTo('/dashboard')
+        }
+      }
+    }
+  ]
 })
 
 useHead({

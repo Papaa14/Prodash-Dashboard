@@ -1,35 +1,62 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
 
+
 defineProps<{
   collapsed?: boolean
 }>()
 
 const colorMode = useColorMode()
 const appConfig = useAppConfig()
+const router = useRouter()
 
 const colors = ['red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink', 'rose']
 const neutrals = ['slate', 'gray', 'zinc', 'neutral', 'stone']
+const { getMe } = useProDashApi()
 
 const user = ref({
-  name: 'Benjamin Canac',
+  name: 'Loading...',
+  email: '',
   avatar: {
-    src: 'https://github.com/benjamincanac.png',
-    alt: 'Benjamin Canac'
+    src: '',
+    alt: ''
   }
 })
+// 2. Fetch real data on mount
+onMounted(async () => {
+  const { data, error } = await getMe()
+  
+  if (error) {
+    // If token is invalid or expired, send back to login
+    localStorage.removeItem('prodash_auth_token')
+    router.push('/login')
+    return
+  }
+
+  if (data?.success) {
+    user.value = {
+      name: data.data.name,
+      email: data.data.email,
+      avatar: {
+        // Use a UI avatar provider since API doesn't return one yet
+        src: `https://ui-avatars.com/api/?name=${encodeURIComponent(data.data.name)}&background=f97316&color=fff`,
+        alt: data.data.name
+      }
+    }
+  }
+})
+
+// 3. Logout Function
+function handleLogout() {
+  localStorage.removeItem('prodash_auth_token')
+  router.push('/login')
+}
 
 const items = computed<DropdownMenuItem[][]>(() => ([[{
   type: 'label',
   label: user.value.name,
   avatar: user.value.avatar
 }], [{
-  label: 'Profile',
-  icon: 'i-lucide-user'
-}, {
-  label: 'Billing',
-  icon: 'i-lucide-credit-card'
-}, {
   label: 'Settings',
   icon: 'i-lucide-settings',
   to: '/settings'
@@ -104,51 +131,13 @@ const items = computed<DropdownMenuItem[][]>(() => ([[{
       e.preventDefault()
     }
   }]
-}], [{
-  label: 'Templates',
-  icon: 'i-lucide-layout-template',
-  children: [{
-    label: 'Starter',
-    to: 'https://starter-template.nuxt.dev/'
-  }, {
-    label: 'Landing',
-    to: 'https://landing-template.nuxt.dev/'
-  }, {
-    label: 'Docs',
-    to: 'https://docs-template.nuxt.dev/'
-  }, {
-    label: 'SaaS',
-    to: 'https://saas-template.nuxt.dev/'
-  }, {
-    label: 'Dashboard',
-    to: 'https://dashboard-template.nuxt.dev/',
-    color: 'primary',
-    checked: true,
-    type: 'checkbox'
-  }, {
-    label: 'Chat',
-    to: 'https://chat-template.nuxt.dev/'
-  }, {
-    label: 'Portfolio',
-    to: 'https://portfolio-template.nuxt.dev/'
-  }, {
-    label: 'Changelog',
-    to: 'https://changelog-template.nuxt.dev/'
-  }]
-}], [{
-  label: 'Documentation',
-  icon: 'i-lucide-book-open',
-  to: 'https://ui.nuxt.com/docs/getting-started/installation/nuxt',
-  target: '_blank'
-}, {
-  label: 'GitHub repository',
-  icon: 'i-simple-icons-github',
-  to: 'https://github.com/nuxt-ui-templates/dashboard',
-  target: '_blank'
-}, {
+}], [ {
   label: 'Log out',
-  icon: 'i-lucide-log-out'
-}]]))
+  icon: 'i-lucide-log-out',
+  onSelect: (e) => {
+    e.preventDefault()
+    handleLogout()
+}}]]))
 </script>
 
 <template>
